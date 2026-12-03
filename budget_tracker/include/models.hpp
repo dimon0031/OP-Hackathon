@@ -61,6 +61,9 @@ struct BudgetState {
 
 // --- Money operations (implement in src/models.cpp) ---
 
+// Money conversion, normalization and arithmetic throw std::overflow_error if
+// the result cannot be represented as long long kopiyky. No signed overflow occurs.
+
 // TODO: Convert Money to total kopiyky: hryvnias * 100 + kopiyky.
 long long toKopiyky(Money value);
 
