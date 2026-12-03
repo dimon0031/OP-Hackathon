@@ -23,11 +23,11 @@ std::size_t categoryToIndex(Category category) {
 } // namespace
 
 Money calculateTotalExpenses(const ExpenseList& list) {
-    long long totalKop = 0;
+    Money total{};
     for (std::size_t i = 0; i < list.size; ++i) {
-        totalKop += toKopiyky(list.data[i].amount);
+        total = total + list.data[i].amount;
     }
-    return fromKopiyky(totalKop);
+    return total;
 }
 
 void calculateCategoryBreakdown(const ExpenseList& list, CategoryStat outStats[kCategoryCount]) {
@@ -39,24 +39,25 @@ void calculateCategoryBreakdown(const ExpenseList& list, CategoryStat outStats[k
         Category::OTHER
     };
 
-    long long categoryKop[kCategoryCount] = {0, 0, 0, 0, 0};
-    long long totalKop = 0;
+    Money categoryTotals[kCategoryCount]{};
+    Money total{};
 
     for (std::size_t i = 0; i < list.size; ++i) {
-        const long long amountKop = toKopiyky(list.data[i].amount);
+        const Money amount = list.data[i].amount;
         const std::size_t catIdx = categoryToIndex(list.data[i].category);
-        categoryKop[catIdx] += amountKop;
-        totalKop += amountKop;
+        categoryTotals[catIdx] = categoryTotals[catIdx] + amount;
+        total = total + amount;
     }
 
     for (std::size_t i = 0; i < kCategoryCount; ++i) {
         outStats[i].category = orderedCategories[i];
-        outStats[i].total = fromKopiyky(categoryKop[i]);
-        if (totalKop == 0) {
+        outStats[i].total = categoryTotals[i];
+        if (toKopiyky(total) == 0) {
             outStats[i].percentage = 0.0;
         } else {
             outStats[i].percentage =
-                (static_cast<double>(categoryKop[i]) * 100.0) / static_cast<double>(totalKop);
+                (static_cast<double>(toKopiyky(categoryTotals[i])) * 100.0) /
+                static_cast<double>(toKopiyky(total));
         }
     }
 }

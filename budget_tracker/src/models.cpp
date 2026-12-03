@@ -1,8 +1,30 @@
 #include "models.hpp"
 
 #include <cstdlib>
+#include <limits>
+#include <stdexcept>
 
 namespace {
+
+long long checkedAdd(long long lhs, long long rhs) {
+    const long long maximum = std::numeric_limits<long long>::max();
+    const long long minimum = std::numeric_limits<long long>::min();
+    if ((rhs > 0 && lhs > maximum - rhs) ||
+        (rhs < 0 && lhs < minimum - rhs)) {
+        throw std::overflow_error("Money amount exceeds the supported range.");
+    }
+    return lhs + rhs;
+}
+
+long long checkedSubtract(long long lhs, long long rhs) {
+    const long long maximum = std::numeric_limits<long long>::max();
+    const long long minimum = std::numeric_limits<long long>::min();
+    if ((rhs > 0 && lhs < minimum + rhs) ||
+        (rhs < 0 && lhs > maximum + rhs)) {
+        throw std::overflow_error("Money amount exceeds the supported range.");
+    }
+    return lhs - rhs;
+}
 
 void growExpenseList(ExpenseList& list) {
     const std::size_t newCapacity = (list.capacity == 0) ? 8 : list.capacity * 2;
@@ -22,7 +44,25 @@ void growExpenseList(ExpenseList& list) {
 // --- Money operations ---
 
 long long toKopiyky(Money value) {
-    return value.hryvnias * 100LL + static_cast<long long>(value.kopiyky);
+    // Normalize mixed signs before multiplication, including boundary values.
+    long long whole = checkedAdd(value.hryvnias, value.kopiyky / 100);
+    int fraction = value.kopiyky % 100;
+    if (whole > 0 && fraction < 0) {
+        --whole;
+        fraction += 100;
+    } else if (whole < 0 && fraction > 0) {
+        ++whole;
+        fraction -= 100;
+    }
+
+    const long long maximum = std::numeric_limits<long long>::max();
+    const long long minimum = std::numeric_limits<long long>::min();
+    if (whole > maximum / 100 || whole < minimum / 100 ||
+        (whole == maximum / 100 && fraction > maximum % 100) ||
+        (whole == minimum / 100 && fraction < minimum % 100)) {
+        throw std::overflow_error("Money amount exceeds the supported range.");
+    }
+    return whole * 100LL + fraction;
 }
 
 Money fromKopiyky(long long totalKop) {
@@ -37,11 +77,11 @@ void normalizeMoney(Money& value) {
 }
 
 Money operator+(Money lhs, Money rhs) {
-    return fromKopiyky(toKopiyky(lhs) + toKopiyky(rhs));
+    return fromKopiyky(checkedAdd(toKopiyky(lhs), toKopiyky(rhs)));
 }
 
 Money operator-(Money lhs, Money rhs) {
-    return fromKopiyky(toKopiyky(lhs) - toKopiyky(rhs));
+    return fromKopiyky(checkedSubtract(toKopiyky(lhs), toKopiyky(rhs)));
 }
 
 bool operator==(Money lhs, Money rhs) {

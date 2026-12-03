@@ -6,9 +6,24 @@
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 #include <string>
 
 namespace {
+
+bool canAddExpense(const BudgetState& state, const Expense& expense) {
+    try {
+        // Validate before changing either the expense list or the Undo history.
+        (void)(calculateTotalExpenses(state.expenses) + expense.amount);
+        return true;
+    } catch (const std::overflow_error&) {
+        std::cout << "Error: total expenses would exceed the supported maximum "
+                  << '(' << fromKopiyky(std::numeric_limits<long long>::max())
+                  << "). Expense was not added.\n";
+        return false;
+    }
+}
 
 std::string formatMoneyString(Money value) {
     normalizeMoney(value);
@@ -114,6 +129,9 @@ void handleAddStepByStep(BudgetState& state) {
         return;
     }
 
+    if (!canAddExpense(state, expense)) {
+        return;
+    }
     const std::size_t insertIndex = state.expenses.size;
     pushBackExpense(state.expenses, expense);
     pushUndoAction(state.history, ActionType::ADD, expense, insertIndex);
@@ -134,6 +152,9 @@ void handleAddSingleLine(BudgetState& state) {
         return;
     }
 
+    if (!canAddExpense(state, expense)) {
+        return;
+    }
     const std::size_t insertIndex = state.expenses.size;
     pushBackExpense(state.expenses, expense);
     pushUndoAction(state.history, ActionType::ADD, expense, insertIndex);
